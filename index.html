@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d1f1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>EMRI Green Health – Trauma Care Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Space+Mono:wght@400;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-deep: #070f0c;
+    --bg-card: #0d1f1a;
+    --bg-panel: #112820;
+    --green-bright: #00e87a;
+    --green-mid: #00b85c;
+    --green-dark: #006635;
+    --green-glow: rgba(0,232,122,0.18);
+    --amber: #ffb300;
+    --red-alert: #ff3d3d;
+    --text-primary: #e8f5ee;
+    --text-secondary: #7ab898;
+    --text-muted: #3d6650;
+    --bot-bubble: #0f2a1f;
+    --user-bubble: #003d25;
+    --border: rgba(0,232,122,0.15);
+    --radius: 18px;
+    --font-body: 'Noto Sans Devanagari', 'Rajdhani', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%; width: 100%;
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ── APP SHELL ── */
+  #app {
+    display: flex; flex-direction: column;
+    height: 100vh; max-width: 480px;
+    margin: 0 auto;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* background pulse rings */
+  #app::before {
+    content: '';
+    position: absolute; bottom: -80px; left: 50%;
+    transform: translateX(-50%);
+    width: 360px; height: 360px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,232,122,0.06) 0%, transparent 70%);
+    animation: bgpulse 4s ease-in-out infinite;
+    pointer-events: none; z-index: 0;
+  }
+  @keyframes bgpulse { 0%,100%{opacity:.4;transform:translateX(-50%) scale(1)} 50%{opacity:1;transform:translateX(-50%) scale(1.15)} }
+
+  /* ── STATUS BAR ── */
+  #statusbar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 18px 4px;
+    font-family: var(--font-mono);
+    font-size: 11px; color: var(--text-muted);
+    flex-shrink: 0; z-index: 10;
+  }
+  #statusbar .time { color: var(--text-secondary); font-weight: 700; }
+  #statusbar .icons { display:flex; gap:6px; align-items:center; }
+  .signal-dot { width:6px;height:6px;border-radius:50%;background:var(--green-bright);animation:blink 2s infinite; }
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+  /* ── TOP BAR ── */
+  #topbar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 16px 12px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0; z-index: 10;
+    background: linear-gradient(180deg, rgba(7,15,12,0.95) 0%, transparent 100%);
+  }
+  .logo-ring {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 2px solid var(--green-bright);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 16px var(--green-glow);
+    background: var(--bg-card);
+    flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .logo-ring::after {
+    content:'';position:absolute;inset:0;border-radius:50%;
+    background:conic-gradient(var(--green-bright) 0deg, transparent 120deg, transparent 360deg);
+    animation: spin 3s linear infinite; opacity: 0.4;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .logo-inner { font-size: 20px; z-index:1; }
+
+  .topbar-info { flex: 1; }
+  .topbar-name { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--green-bright); letter-spacing: 0.5px; }
+  .topbar-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+
+  .status-pill {
+    display: flex; align-items: center; gap: 5px;
+    background: rgba(0,232,122,0.1); border: 1px solid rgba(0,232,122,0.25);
+    border-radius: 20px; padding: 4px 10px;
+    font-size: 11px; color: var(--green-bright);
+    font-family: var(--font-mono);
+  }
+
+  /* ── CHAT AREA ── */
+  #chat {
+    flex: 1; overflow-y: auto; overflow-x: hidden;
+    padding: 16px 14px 8px;
+    display: flex; flex-direction: column; gap: 12px;
+    z-index: 5;
+    scroll-behavior: smooth;
+  }
+  #chat::-webkit-scrollbar { width: 3px; }
+  #chat::-webkit-scrollbar-track { background: transparent; }
+  #chat::-webkit-scrollbar-thumb { background: var(--green-dark); border-radius: 2px; }
+
+  .bubble-wrap { display: flex; flex-direction: column; gap: 3px; }
+  .bubble-wrap.bot { align-items: flex-start; }
+  .bubble-wrap.user { align-items: flex-end; }
+
+  .bubble-label { font-size: 10px; color: var(--text-muted); font-family: var(--font-mono); padding: 0 6px; }
+
+  .bubble {
+    max-width: 88%;
+    padding: 12px 15px;
+    border-radius: var(--radius);
+    font-size: 14px; line-height: 1.65;
+    position: relative;
+    animation: popIn 0.28s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+  @keyframes popIn {
+    from{opacity:0;transform:scale(0.85) translateY(8px)}
+    to{opacity:1;transform:scale(1) translateY(0)}
+  }
+
+  .bubble.bot {
+    background: var(--bot-bubble);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 5px;
+    color: var(--text-primary);
+    box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+  }
+  .bubble.user {
+    background: var(--user-bubble);
+    border: 1px solid rgba(0,232,122,0.3);
+    border-bottom-right-radius: 5px;
+    color: var(--green-bright);
+    text-align: right;
+  }
+
+  .bubble .step-tag {
+    display: inline-block;
+    background: rgba(0,232,122,0.12);
+    color: var(--green-bright);
+    font-family: var(--font-mono);
+    font-size: 10px; font-weight: 700;
+    padding: 2px 7px; border-radius: 10px;
+    margin-bottom: 6px; letter-spacing: 0.5px;
+  }
+  .bubble .step-tag.amber { background: rgba(255,179,0,0.15); color: var(--amber); }
+  .bubble .step-tag.red { background: rgba(255,61,61,0.15); color: var(--red-alert); }
+
+  .checklist { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .checklist-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    font-size: 13px; color: var(--text-primary);
+  }
+  .check-icon {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 1.5px solid var(--green-mid);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+    font-size: 10px; color: var(--green-bright);
+    transition: all 0.3s;
+  }
+  .checklist-item.done .check-icon {
+    background: var(--green-bright); border-color: var(--green-bright);
+    color: #000; box-shadow: 0 0 8px var(--green-glow);
+  }
+
+  /* ── TYPING INDICATOR ── */
+  .typing-bubble {
+    background: var(--bot-bubble);
+    border: 1px solid var(--border);
+    border-radius: var(--radius); border-bottom-left-radius: 5px;
+    padding: 14px 18px;
+    display: flex; gap: 5px; align-items: center;
+    animation: popIn 0.28s ease both;
+  }
+  .typing-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--green-mid);
+    animation: typingBounce 1.2s ease-in-out infinite;
+  }
+  .typing-dot:nth-child(2){animation-delay:.2s}
+  .typing-dot:nth-child(3){animation-delay:.4s}
+  @keyframes typingBounce{0%,80%,100%{transform:scale(1)}40%{transform:scale(1.5);background:var(--green-bright)}}
+
+  /* ── QUICK REPLIES ── */
+  #quick-replies {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    padding: 8px 14px;
+    z-index: 5;
+  }
+  .qr-btn {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    border-radius: 20px; padding: 7px 14px;
+    font-size: 12px; font-family: var(--font-body);
+    cursor: pointer;
+    transition: all 0.2s;
+    animation: popIn 0.3s ease both;
+  }
+  .qr-btn:active, .qr-btn:hover {
+    background: var(--green-glow);
+    border-color: var(--green-bright);
+    color: var(--green-bright);
+    transform: scale(0.97);
+  }
+
+  /* ── INPUT BAR ── */
+  #input-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px 20px;
+    border-top: 1px solid var(--border);
+    background: linear-gradient(0deg, rgba(7,15,12,0.98) 0%, transparent 100%);
+    z-index: 10; flex-shrink: 0;
+  }
+
+  #text-input {
+    flex: 1;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 25px;
+    padding: 11px 16px;
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  #text-input:focus { border-color: var(--green-mid); }
+  #text-input::placeholder { color: var(--text-muted); }
+
+  .icon-btn {
+    width: 46px; height: 46px; border-radius: 50%;
+    border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  #send-btn {
+    background: var(--green-mid);
+    color: #000;
+    box-shadow: 0 0 14px var(--green-glow);
+  }
+  #send-btn:active { transform: scale(0.92); }
+
+  #mic-btn {
+    background: var(--bg-panel);
+    border: 1.5px solid var(--border);
+    color: var(--text-secondary);
+  }
+  #mic-btn.listening {
+    background: rgba(255,61,61,0.15);
+    border-color: var(--red-alert);
+    color: var(--red-alert);
+    box-shadow: 0 0 18px rgba(255,61,61,0.3);
+    animation: micPulse 1s ease-in-out infinite;
+  }
+  @keyframes micPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+
+  /* ── VOICE OVERLAY ── */
+  #voice-overlay {
+    display: none;
+    position: absolute; inset: 0;
+    background: rgba(7,15,12,0.92);
+    z-index: 100;
+    align-items: center; justify-content: center;
+    flex-direction: column; gap: 24px;
+    backdrop-filter: blur(8px);
+  }
+  #voice-overlay.active { display: flex; }
+
+  .voice-ring-container { position: relative; width: 140px; height: 140px; }
+  .voice-ring {
+    position: absolute; inset: 0; border-radius: 50%;
+    border: 2px solid var(--green-bright);
+    opacity: 0;
+    animation: voiceRing 2s ease-out infinite;
+  }
+  .voice-ring:nth-child(2){animation-delay:.5s}
+  .voice-ring:nth-child(3){animation-delay:1s}
+  @keyframes voiceRing{0%{transform:scale(0.6);opacity:.7}100%{transform:scale(1.8);opacity:0}}
+  .voice-core {
+    position: absolute; inset: 20px;
+    border-radius: 50%;
+    background: var(--green-glow);
+    border: 2px solid var(--green-bright);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px;
+  }
+  .voice-label { font-family: var(--font-mono); font-size: 13px; color: var(--green-bright); letter-spacing: 2px; }
+  .voice-transcript { font-size: 16px; color: var(--text-primary); text-align: center; padding: 0 30px; min-height: 50px; }
+  .voice-cancel {
+    background: transparent; border: 1px solid var(--text-muted);
+    color: var(--text-muted); border-radius: 20px; padding: 10px 24px;
+    font-size: 13px; cursor: pointer; font-family: var(--font-mono);
+  }
+
+  /* ── SPEAKING WAVE ── */
+  #speaking-bar {
+    display: none;
+    align-items: center; gap: 3px;
+    padding: 4px 14px;
+    z-index: 5;
+  }
+  #speaking-bar.active { display: flex; }
+  .wave-line {
+    width: 3px; border-radius: 2px;
+    background: var(--green-bright);
+    animation: wave 1s ease-in-out infinite;
+  }
+  .wave-line:nth-child(1){height:8px;animation-delay:0s}
+  .wave-line:nth-child(2){height:16px;animation-delay:.1s}
+  .wave-line:nth-child(3){height:24px;animation-delay:.2s}
+  .wave-line:nth-child(4){height:16px;animation-delay:.3s}
+  .wave-line:nth-child(5){height:8px;animation-delay:.4s}
+  .wave-line:nth-child(6){height:20px;animation-delay:.5s}
+  .wave-line:nth-child(7){height:12px;animation-delay:.6s}
+  @keyframes wave{0%,100%{transform:scaleY(1)}50%{transform:scaleY(0.4)}}
+  .speaking-label { font-family:var(--font-mono); font-size:11px; color:var(--text-muted); margin-left:6px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Status bar -->
+  <div id="statusbar">
+    <span class="time" id="clock">09:41</span>
+    <div class="icons">
+      <div class="signal-dot"></div>
+      <span>EMRI</span>
+      <span>🔋</span>
+    </div>
+  </div>
+
+  <!-- Top bar -->
+  <div id="topbar">
+    <div class="logo-ring">
+      <span class="logo-inner">🏥</span>
+    </div>
+    <div class="topbar-info">
+      <div class="topbar-name">EMRI GREEN HEALTH</div>
+      <div class="topbar-sub">GVK Enterprise – Trauma Care Assistant</div>
+    </div>
+    <div class="status-pill"><div class="signal-dot"></div> LIVE</div>
+  </div>
+
+  <!-- Chat messages -->
+  <div id="chat"></div>
+
+  <!-- Speaking indicator -->
+  <div id="speaking-bar">
+    <div class="wave-line"></div><div class="wave-line"></div>
+    <div class="wave-line"></div><div class="wave-line"></div>
+    <div class="wave-line"></div><div class="wave-line"></div>
+    <div class="wave-line"></div>
+    <span class="speaking-label">BOT SPEAKING...</span>
+  </div>
+
+  <!-- Quick replies -->
+  <div id="quick-replies"></div>
+
+  <!-- Input bar -->
+  <div id="input-bar">
+    <button class="icon-btn" id="mic-btn" title="Voice Input">🎙️</button>
+    <input id="text-input" type="text" placeholder="Type your response here..." autocomplete="off" />
+    <button class="icon-btn" id="send-btn" title="Send">➤</button>
+  </div>
+
+  <!-- Voice overlay -->
+  <div id="voice-overlay">
+    <div class="voice-ring-container">
+      <div class="voice-ring"></div>
+      <div class="voice-ring"></div>
+      <div class="voice-ring"></div>
+      <div class="voice-core">🎙️</div>
+    </div>
+    <div class="voice-label">सुन रहा हूँ... LISTENING</div>
+    <div class="voice-transcript" id="voice-transcript">बोलें...</div>
+    <button class="voice-cancel" id="voice-cancel">✕ Cancel</button>
+  </div>
+</div>
+
+<script>
+// ── PROTOCOL STATE MACHINE ──
+const STATE = {
+  INIT: 'init',
+  SCENE_DONE: 'scene_done',
+  TRANSPORT: 'transport',
+  RESPONSIVENESS: 'responsiveness',
+  BRANCH_A: 'branch_a',
+  BRANCH_B: 'branch_b',
+  BRANCH_A_2: 'branch_a_2',
+  BRANCH_B_2: 'branch_b_2',
+  REASSESS: 'reassess',
+  DONE: 'done'
+};
+let currentState = STATE.INIT;
+
+const MESSAGES = {
+  WELCOME: {
+    tag: 'INIT', tagColor: '',
+    text: 'नमस्ते! मैं <strong>EMRI ग्रीन हेल्थ सर्विसेज़ (GVK एंटरप्राइज)</strong> ट्रॉमा केयर असिस्टेंट हूँ।\n\nकृपया अपना <strong>सीन का साइज़-अप</strong> और <strong>शुरुआती असेसमेंट</strong> शुरू करें।',
+    replies: ['सीन सेफ है', 'Scene is unsafe'],
+    nextState: STATE.SCENE_DONE
+  },
+  SCENE_DONE: {
+    tag: 'STEP 1 – SCENE & ASSESSMENT', tagColor: '',
+    text: '✅ Scene size-up noted.\n\nअब शुरुआती असेसमेंट करें:\n• <strong>General Impression / LOC</strong> चेक करें\n• <strong>Patient की Position</strong> नोट करें\n• <strong>Circulation</strong> चेक करें\n• <strong>Airway</strong> (C-spine immobilization अगर ज़रूरी हो)\n• <strong>Breathing</strong> चेक करें\n\nक्या Initial Assessment पूरी हुई?',
+    replies: ['हाँ, पूरी हुई', 'C-Spine Needed'],
+    nextState: STATE.TRANSPORT
+  },
+  TRANSPORT: {
+    tag: 'STEP 2 – TRANSPORT DECISION', tagColor: 'amber',
+    text: '🚑 <strong>Transport Priority check:</strong>\n\nक्या यह High Transport Priority Case है?',
+    replies: ['हाँ – High Priority', 'नहीं – Low Priority'],
+    nextState: STATE.RESPONSIVENESS
+  },
+  TRANSPORT_HIGH: {
+    tag: 'STEP 2 – HIGH PRIORITY', tagColor: 'red',
+    text: '🔴 <strong>HIGH TRANSPORT PRIORITY!</strong>\n\nतुरंत पेशेंट को एम्बुलेंस में शिफ्ट करें और ट्रांसपोर्ट शुरू करें!\n\nट्रांसपोर्ट के दौरान:\nपेशेंट <strong>रिस्पॉन्सिव</strong> है या <strong>अनरिस्पॉन्सिव</strong>?',
+    replies: ['रिस्पॉन्सिव', 'अनरिस्पॉन्सिव'],
+    nextState: STATE.RESPONSIVENESS
+  },
+  RESPONSIVENESS: {
+    tag: 'STEP 3 – RESPONSIVENESS CHECK', tagColor: '',
+    text: '🧠 पेशेंट की responsiveness check करें:\n\nपेशेंट <strong>रिस्पॉन्सिव</strong> है या <strong>अनरिस्पॉन्सिव</strong>?',
+    replies: ['रिस्पॉन्सिव', 'अनरिस्पॉन्सिव'],
+    nextState: null
+  },
+  BRANCH_A_1: {
+    tag: 'BRANCH A – RESPONSIVE', tagColor: '',
+    text: '✅ <strong>Branch A – रिस्पॉन्सिव पेशेंट</strong>\n\nअगले 3 steps follow करें:\n• <strong>Baseline Vital Signs</strong> लें (BP, Pulse, SpO2, RR)\n• <strong>Temperature</strong> – ऑप्शनल\n• <strong>SAMPLE History</strong> लें\n  (S-Signs, A-Allergies, M-Meds, P-Past Hx, L-Last meal, E-Events)\n\nCompleted?',
+    replies: ['हाँ, पूरे हो गए', 'Help needed'],
+    nextState: STATE.BRANCH_A
+  },
+  BRANCH_A_2: {
+    tag: 'BRANCH A – CONTINUED', tagColor: '',
+    text: '👍 अब:\n• <strong>Focused Physical Exam</strong> करें\n• <strong>Transport पर विचार</strong> करें\n• <strong>Detailed Physical Exam</strong> करें\n• <strong>सही Care Protocol</strong> refer करें',
+    replies: ['सब complete', 'Help needed'],
+    nextState: STATE.REASSESS
+  },
+  BRANCH_B_1: {
+    tag: 'BRANCH B – UNRESPONSIVE', tagColor: 'red',
+    text: '🔴 <strong>Branch B – अनरिस्पॉन्सिव पेशेंट</strong>\n\nतुरंत:\n• <strong>Rapid Medical/Trauma Exam</strong> करें\n• <strong>Baseline Vital Signs</strong> monitor करें\n• <strong>SAMPLE History</strong> (बाकी से पूछें)\n\nCompleted?',
+    replies: ['हाँ, पूरे हो गए', 'Help needed'],
+    nextState: STATE.BRANCH_B
+  },
+  BRANCH_B_2: {
+    tag: 'BRANCH B – CONTINUED', tagColor: 'red',
+    text: '🔴 अब:\n• <strong>Transport जारी रखें</strong> – रुकें नहीं!\n• <strong>Detailed Physical Exam</strong> on the way\n• <strong>सही Care Protocol</strong> refer करें',
+    replies: ['सब complete', 'Help needed'],
+    nextState: STATE.REASSESS
+  },
+  REASSESS: {
+    tag: 'STEP 4 – REASSESSMENT', tagColor: 'amber',
+    text: '🔁 <strong>रीअसेसमेंट (Reassessment)</strong>\n\nहर 5 मिनट में:\n• Vitals re-check करें\n• Airway/Breathing/Circulation verify करें\n• पेशेंट की condition में कोई change नोट करें\n\n⚠️ यह step लगातार जारी रखें!\n\nनया Emergency case शुरू करना है?',
+    replies: ['नया Case शुरू करें', 'Protocol Complete ✓'],
+    nextState: STATE.DONE
+  }
+};
+
+// ── CLOCK ──
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+}
+setInterval(updateClock, 10000); updateClock();
+
+// ── SPEECH ──
+const synth = window.speechSynthesis;
+let recognition = null;
+let isListening = false;
+let isSpeaking = false;
+
+function getHindiVoice() {
+  const voices = synth.getVoices();
+  return voices.find(v => v.lang.startsWith('hi')) ||
+         voices.find(v => v.lang.startsWith('en-IN')) ||
+         voices[0];
+}
+
+function speak(text, onEnd) {
+  if (!synth) { if(onEnd) onEnd(); return; }
+  synth.cancel();
+  const clean = text.replace(/<[^>]+>/g,'').replace(/•/g,'').replace(/\n/g,'. ');
+  const utt = new SpeechSynthesisUtterance(clean);
+  utt.lang = 'hi-IN';
+  utt.rate = 0.92; utt.pitch = 1.0; utt.volume = 1;
+  const v = getHindiVoice();
+  if(v) utt.voice = v;
+  utt.onstart = () => {
+    isSpeaking = true;
+    document.getElementById('speaking-bar').classList.add('active');
+  };
+  utt.onend = utt.onerror = () => {
+    isSpeaking = false;
+    document.getElementById('speaking-bar').classList.remove('active');
+    if(onEnd) onEnd();
+  };
+  synth.speak(utt);
+}
+
+// ── CHAT ──
+const chat = document.getElementById('chat');
+
+function scrollBottom() {
+  setTimeout(()=>{ chat.scrollTop = chat.scrollHeight; }, 50);
+}
+
+function addMessage(who, text, tag='', tagColor='') {
+  const wrap = document.createElement('div');
+  wrap.className = `bubble-wrap ${who}`;
+  const label = document.createElement('div');
+  label.className = 'bubble-label';
+  label.textContent = who === 'bot' ? 'EMRI ASSISTANT' : 'RESPONDER';
+  const bubble = document.createElement('div');
+  bubble.className = `bubble ${who}`;
+  if(tag) {
+    const t = document.createElement('div');
+    t.className = `step-tag${tagColor?' '+tagColor:''}`;
+    t.textContent = tag;
+    bubble.appendChild(t);
+  }
+  const p = document.createElement('div');
+  p.innerHTML = text.replace(/\n/g,'<br>');
+  bubble.appendChild(p);
+  wrap.appendChild(label);
+  wrap.appendChild(bubble);
+  chat.appendChild(wrap);
+  scrollBottom();
+  return bubble;
+}
+
+function showTyping() {
+  const wrap = document.createElement('div');
+  wrap.className = 'bubble-wrap bot'; wrap.id = 'typing';
+  const t = document.createElement('div');
+  t.className = 'typing-bubble';
+  t.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+  wrap.appendChild(t);
+  chat.appendChild(wrap);
+  scrollBottom();
+}
+
+function removeTyping() {
+  const el = document.getElementById('typing');
+  if(el) el.remove();
+}
+
+function setQuickReplies(replies) {
+  const qr = document.getElementById('quick-replies');
+  qr.innerHTML = '';
+  if(!replies||!replies.length) return;
+  replies.forEach((r,i) => {
+    const btn = document.createElement('button');
+    btn.className = 'qr-btn';
+    btn.textContent = r;
+    btn.style.animationDelay = (i*0.07)+'s';
+    btn.onclick = () => handleUserMessage(r);
+    qr.appendChild(btn);
+  });
+}
+
+function botSay(msgKey, overrideText=null, overrideTag=null, overrideColor=null, replies=null) {
+  const msg = MESSAGES[msgKey] || {};
+  const text = overrideText || msg.text || '';
+  const tag = overrideTag !== null ? overrideTag : (msg.tag||'');
+  const color = overrideColor !== null ? overrideColor : (msg.tagColor||'');
+  const reps = replies || msg.replies || [];
+
+  showTyping();
+  setTimeout(() => {
+    removeTyping();
+    addMessage('bot', text, tag, color);
+    setQuickReplies(reps);
+    speak(text);
+  }, 900);
+}
+
+// ── STATE MACHINE ──
+function handleUserMessage(text) {
+  if(!text.trim()) return;
+  synth.cancel();
+  addMessage('user', text);
+  setQuickReplies([]);
+  document.getElementById('text-input').value = '';
+  scrollBottom();
+
+  const lower = text.toLowerCase();
+
+  switch(currentState) {
+    case STATE.INIT:
+      currentState = STATE.SCENE_DONE;
+      botSay('SCENE_DONE');
+      break;
+    case STATE.SCENE_DONE:
+      currentState = STATE.TRANSPORT;
+      botSay('TRANSPORT');
+      break;
+    case STATE.TRANSPORT:
+      if(lower.includes('high') || lower.includes('हाँ')) {
+        botSay('TRANSPORT_HIGH');
+        currentState = STATE.RESPONSIVENESS;
+      } else {
+        currentState = STATE.RESPONSIVENESS;
+        botSay('RESPONSIVENESS');
+      }
+      break;
+    case STATE.RESPONSIVENESS:
+      if(lower.includes('responsive') || lower.includes('रिस्पॉन्सिव')) {
+        currentState = STATE.BRANCH_A;
+        botSay('BRANCH_A_1');
+      } else {
+        currentState = STATE.BRANCH_B;
+        botSay('BRANCH_B_1');
+      }
+      break;
+    case STATE.BRANCH_A:
+      if(lower.includes('help')) {
+        botSay(null, 'SAMPLE History: <strong>S</strong>-Symptoms, <strong>A</strong>-Allergies, <strong>M</strong>-Medications, <strong>P</strong>-Past Hx, <strong>L</strong>-Last oral intake, <strong>E</strong>-Events.\n\nBaseline vitals: BP, Pulse Rate, SpO2, Respiratory Rate.\n\nCompleted?', 'BRANCH A – HELP', '', ['हाँ, पूरे हो गए']);
+      } else {
+        currentState = STATE.BRANCH_A_2;
+        botSay('BRANCH_A_2');
+      }
+      break;
+    case STATE.BRANCH_A_2:
+      currentState = STATE.REASSESS;
+      botSay('REASSESS');
+      break;
+    case STATE.BRANCH_B:
+      if(lower.includes('help')) {
+        botSay(null, 'Rapid Trauma Exam: Head-to-toe quick scan.\n• Airway clear रखें\n• SpO2 & Pulse monitor करें\n• Signs of shock देखें\n\nCompleted?', 'BRANCH B – HELP', 'red', ['हाँ, पूरे हो गए']);
+      } else {
+        currentState = STATE.BRANCH_B_2;
+        botSay('BRANCH_B_2');
+      }
+      break;
+    case STATE.BRANCH_B_2:
+      currentState = STATE.REASSESS;
+      botSay('REASSESS');
+      break;
+    case STATE.REASSESS:
+      if(lower.includes('नया') || lower.includes('new') || lower.includes('शुरू')) {
+        currentState = STATE.INIT;
+        botSay(null, 'नया Emergency Case शुरू!\n\nकृपया <strong>Scene Size-up</strong> और <strong>Initial Assessment</strong> शुरू करें।', 'NEW CASE', '', ['सीन सेफ है', 'Scene is unsafe']);
+        currentState = STATE.SCENE_DONE;
+      } else {
+        currentState = STATE.DONE;
+        botSay(null, '✅ <strong>Protocol Complete!</strong>\n\nशानदार काम! रीअसेसमेंट जारी रखें और Hospital को इन्फॉर्म करते रहें।\n\n🏥 EMRI Green Health – GVK Enterprise', 'CASE COMPLETE', '', ['नया Case शुरू करें']);
+        currentState = STATE.REASSESS;
+      }
+      break;
+    default:
+      botSay(null, 'क्या आप दोबारा confirm कर सकते हैं?', '', '', []);
+  }
+}
+
+// ── VOICE INPUT ──
+function setupRecognition() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR) return null;
+  const r = new SR();
+  r.lang = 'hi-IN';
+  r.interimResults = true;
+  r.continuous = false;
+  r.onstart = () => {
+    isListening = true;
+    document.getElementById('mic-btn').classList.add('listening');
+    document.getElementById('voice-overlay').classList.add('active');
+    document.getElementById('voice-transcript').textContent = 'बोलें...';
+  };
+  r.onresult = (e) => {
+    let interim = '';
+    let final = '';
+    for(let i=e.resultIndex;i<e.results.length;i++) {
+      if(e.results[i].isFinal) final += e.results[i][0].transcript;
+      else interim += e.results[i][0].transcript;
+    }
+    document.getElementById('voice-transcript').textContent = final || interim;
+    if(final) {
+      stopListening();
+      handleUserMessage(final);
+    }
+  };
+  r.onerror = r.onend = () => stopListening();
+  return r;
+}
+
+function stopListening() {
+  isListening = false;
+  document.getElementById('mic-btn').classList.remove('listening');
+  document.getElementById('voice-overlay').classList.remove('active');
+  if(recognition) { try{recognition.stop();}catch(e){} }
+}
+
+document.getElementById('mic-btn').addEventListener('click', () => {
+  if(isSpeaking) { synth.cancel(); return; }
+  if(isListening) { stopListening(); return; }
+  if(!recognition) recognition = setupRecognition();
+  if(!recognition) {
+    alert('Voice recognition is not supported in this browser. Please use Chrome.');
+    return;
+  }
+  try { recognition.start(); } catch(e) { stopListening(); }
+});
+
+document.getElementById('voice-cancel').addEventListener('click', stopListening);
+
+document.getElementById('send-btn').addEventListener('click', () => {
+  const val = document.getElementById('text-input').value.trim();
+  if(val) handleUserMessage(val);
+});
+
+document.getElementById('text-input').addEventListener('keypress', (e) => {
+  if(e.key === 'Enter') {
+    const val = document.getElementById('text-input').value.trim();
+    if(val) handleUserMessage(val);
+  }
+});
+
+// ── INIT ──
+window.speechSynthesis.onvoiceschanged = () => {}; // preload
+setTimeout(() => {
+  botSay(null,
+    'नमस्ते! मैं <strong>EMRI ग्रीन हेल्थ सर्विसेज़ (GVK एंटरप्राइज)</strong> ट्रॉमा केयर असिस्टेंट हूँ।\n\nकृपया अपना <strong>सीन का साइज़-अप</strong> और <strong>शुरुआती असेसमेंट</strong> शुरू करें।\n\n🎙️ Mic button दबाएं या नीचे tap करें।',
+    'EMRI TRAUMA CARE', '', ['सीन सेफ है', 'Scene is unsafe']
+  );
+  currentState = STATE.SCENE_DONE;
+}, 600);
+</script>
+</body>
+</html>
